@@ -162,33 +162,28 @@
     .status.ok   { background: rgba(201,168,76,0.10); border: 1px solid #3a3222; color: #c9a84c; }
     .status.err  { background: rgba(192,57,43,0.10);  border: 1px solid #5a2a24; color: #d08b7f; }
 
-    /* ── Removal section ── */
-    .removal { margin-top: 34px; text-align: center; }
-    .removal > summary {
-      font-size: 0.8rem;
-      color: #6a5c44;
-      cursor: pointer;
-      list-style: none;
-      letter-spacing: 0.04em;
-      transition: color 0.2s;
-    }
-    .removal > summary::-webkit-details-marker { display: none; }
-    .removal > summary:hover { color: #c9a84c; }
-    .removal-body {
-      margin-top: 18px;
-      padding: 22px 20px;
-      background: rgba(8, 7, 14, 0.5);
-      border: 1px solid #241f16;
-      border-radius: 8px;
-      text-align: left;
-    }
-    .removal-body p {
-      font-size: 0.84rem;
+    /* ── Removal panel + switcher ── */
+    [hidden] { display: none !important; }
+    .panel-note {
+      font-size: 0.86rem;
       color: #7a7060;
       line-height: 1.8;
       font-weight: 300;
-      margin-bottom: 16px;
+      margin-bottom: 20px;
     }
+    .switcher { margin-top: 22px; text-align: center; }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 4px;
+      font-family: 'Raleway', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      color: #6a5c44;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .link-btn:hover { color: #c9a84c; }
 
     .page-footer {
       position: relative;
@@ -215,6 +210,7 @@
     </p>
 
     <div class="card">
+      <div id="panel-signup">
       <form id="signup-form" novalidate>
         <label class="field-label" for="email">Your email</label>
         <input type="email" id="email" name="email" placeholder="you@example.com"
@@ -237,15 +233,12 @@
       </form>
 
       <div class="status" id="status" role="status" aria-live="polite"></div>
-    </div>
+      </div>
 
-    <details class="removal">
-      <summary>Already signed up and want to be removed?</summary>
-      <div class="removal-body">
-        <p>
-          Enter the address you signed up with and we will email you a removal
-          link. We send a link rather than deleting straight away, so that nobody
-          can remove an address that is not theirs.
+      <!-- Removal panel — swaps in place of the sign-up panel, same card -->
+      <div id="panel-removal" hidden>
+        <p class="panel-note">
+          Enter the address you signed up with and we will email you a removal link.
         </p>
         <form id="removal-form" novalidate>
           <label class="field-label" for="removal-email">Your email</label>
@@ -257,7 +250,12 @@
         </form>
         <div class="status" id="removal-status" role="status" aria-live="polite"></div>
       </div>
-    </details>
+    </div>
+
+    <p class="switcher">
+      <button type="button" class="link-btn" id="to-removal">Already signed up and want to be removed?</button>
+      <button type="button" class="link-btn" id="to-signup" hidden>&larr; Back to sign-up</button>
+    </p>
   </div>
 
   <footer class="page-footer">
@@ -356,7 +354,12 @@
         } finally {
           btn.textContent = originalLabel;
           refresh();   // re-gate rather than blindly re-enabling
-          if (window.turnstile) window.turnstile.reset();
+          // Reset this form's widget specifically — a bare reset() with two
+          // widgets on the page clears the wrong one.
+          const widget = form.querySelector('.cf-turnstile');
+          if (window.turnstile && widget) {
+            try { window.turnstile.reset(widget); } catch { /* not yet rendered */ }
+          }
         }
       });
     }
@@ -366,6 +369,27 @@
 
     wire('removal-form', 'removal-btn', 'removal-status', 'removal-hint', '/api/plushie/unsubscribe-request',
       'If that address is on the list, a removal link is on its way to it.');
+
+    // ── Panel switching ──
+    // The two panels share one card, so removal replaces sign-up rather than
+    // stacking underneath it.
+    const panelSignup  = document.getElementById('panel-signup');
+    const panelRemoval = document.getElementById('panel-removal');
+    const toRemoval    = document.getElementById('to-removal');
+    const toSignup     = document.getElementById('to-signup');
+
+    function showPanel(which) {
+      const removal = which === 'removal';
+      panelSignup.hidden  = removal;
+      panelRemoval.hidden = !removal;
+      toRemoval.hidden    = removal;
+      toSignup.hidden     = !removal;
+      const field = (removal ? panelRemoval : panelSignup).querySelector('input[type="email"]');
+      if (field) field.focus();
+    }
+
+    toRemoval.addEventListener('click', () => showPanel('removal'));
+    toSignup.addEventListener('click', () => showPanel('signup'));
   </script>
 </body>
 </html>

@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS plushie_signups (
   verified       INTEGER NOT NULL DEFAULT 0,-- 0 = consented but address unproven, 1 = clicked the link
   verified_at    TEXT,
   verify_token   TEXT,                      -- single-use, cleared on verify
-  verify_sent_at TEXT,                      -- throttles resends
+  verify_sent_at TEXT,                      -- throttles verification resends
+  unsub_sent_at  TEXT,                      -- throttles removal-link emails, separately
   unsub_token    TEXT    NOT NULL UNIQUE,   -- long-lived; must work from an old email
   consent_text   TEXT    NOT NULL,          -- exact wording shown at signup, for proof
   created_at     TEXT    NOT NULL

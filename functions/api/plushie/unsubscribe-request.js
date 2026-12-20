@@ -30,13 +30,15 @@ export async function onRequestPost(context) {
 
   try {
     const row = await env.DB
-      .prepare('SELECT id, unsub_token, verify_sent_at FROM plushie_signups WHERE email = ?')
+      .prepare('SELECT id, unsub_token, unsub_sent_at FROM plushie_signups WHERE email = ?')
       .bind(email)
       .first();
 
-    if (row && minutesSince(row.verify_sent_at) >= RESEND_THROTTLE_MINUTES) {
+    // Throttled on its own timestamp, NOT on verify_sent_at: sharing one column
+    // meant that asking for removal just after signing up was silently dropped.
+    if (row && minutesSince(row.unsub_sent_at) >= RESEND_THROTTLE_MINUTES) {
       await env.DB
-        .prepare('UPDATE plushie_signups SET verify_sent_at = ? WHERE id = ?')
+        .prepare('UPDATE plushie_signups SET unsub_sent_at = ? WHERE id = ?')
         .bind(nowIso(), row.id)
         .run();
 
