@@ -118,6 +118,18 @@
 
     .cf-turnstile { margin: 20px 0 4px; }
 
+    input[type="email"].invalid { border-color: #7a3a30; }
+    .hint {
+      display: none;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #6a5c44;
+      font-weight: 300;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .hint.visible { display: block; }
+
     button.submit {
       width: 100%;
       margin-top: 20px;
@@ -199,9 +211,7 @@
     <div class="gold-line"></div>
     <p class="intro">
       A plushie from the world of Velldenar is in the making. Leave your email
-      and you will hear from us once &mdash; when it is ready to order. This is
-      an expression of interest only: nothing is being bought, reserved, or
-      committed to.
+      and you will hear from us once &mdash; when it is ready to order.
     </p>
 
     <div class="card">
@@ -214,16 +224,16 @@
           <input type="checkbox" id="consent" name="consent" required>
           <!-- Wording must stay in sync with CONSENT_TEXT in functions/api/plushie/_lib.js -->
           <label for="consent">
-            Email me when the Velldenar plushie is available. I understand my
-            address is stored until I ask for it to be removed, and that I can
-            remove it at any time.
-            <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a>
+            I want to get notified when the Velldenar plushie is available. By
+            registering my interest I approve my data being handled according to
+            the <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a>.
           </label>
         </div>
 
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark"></div>
 
-        <button type="submit" class="submit" id="submit-btn">Register interest</button>
+        <button type="submit" class="submit" id="submit-btn" disabled>Register interest</button>
+        <p class="hint" id="signup-hint">Enter your email and tick the box to continue.</p>
       </form>
 
       <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -242,7 +252,8 @@
           <input type="email" id="removal-email" name="email" placeholder="you@example.com"
                  autocomplete="email" required>
           <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark"></div>
-          <button type="submit" class="submit" id="removal-btn">Email me a removal link</button>
+          <button type="submit" class="submit" id="removal-btn" disabled>Email me a removal link</button>
+          <p class="hint" id="removal-hint">Enter the email address you signed up with.</p>
         </form>
         <div class="status" id="removal-status" role="status" aria-live="polite"></div>
       </div>
@@ -261,34 +272,58 @@
       el.textContent = msg;
     }
 
+    // Mirrors the server-side check in functions/api/plushie/_lib.js. Deliberately
+    // permissive — strict regexes reject valid addresses, and the confirmation
+    // email is the real test of whether an address works.
+    const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
     // Turnstile renders one hidden input per widget; read the one inside this form.
     function tokenFor(form) {
       const input = form.querySelector('[name="cf-turnstile-response"]');
       return input ? input.value : '';
     }
 
-    function wire(formId, btnId, statusId, endpoint, successMsg) {
+    function wire(formId, btnId, statusId, hintId, endpoint, successMsg) {
       const form = document.getElementById(formId);
       const btn = document.getElementById(btnId);
       const status = document.getElementById(statusId);
+      const hint = document.getElementById(hintId);
+      const emailInput = form.querySelector('input[type="email"]');
+      const consentBox = form.querySelector('input[type="checkbox"]');
+
+      // Keep the button inert until the form is actually submittable, and say
+      // why rather than leaving a dead button with no explanation.
+      function refresh() {
+        const value = emailInput.value.trim();
+        const emailOk = EMAIL_RE.test(value);
+        const consentOk = !consentBox || consentBox.checked;
+        btn.disabled = !(emailOk && consentOk);
+        hint.classList.toggle('visible', btn.disabled);
+        // Only flag a bad address once they have typed something real.
+        emailInput.classList.toggle('invalid', value.length > 3 && !emailOk);
+      }
+
+      emailInput.addEventListener('input', refresh);
+      emailInput.addEventListener('blur', refresh);
+      if (consentBox) consentBox.addEventListener('change', refresh);
+      refresh();
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         status.className = 'status';
 
-        const email = form.querySelector('input[type="email"]').value.trim();
-        if (!email || !email.includes('@')) {
+        const email = emailInput.value.trim();
+        if (!EMAIL_RE.test(email)) {
           showStatus(status, 'err', 'Please enter a valid email address.');
           return;
         }
-
-        const consentBox = form.querySelector('input[type="checkbox"]');
         if (consentBox && !consentBox.checked) {
-          showStatus(status, 'err', 'Please tick the consent box so we know it is okay to email you.');
+          showStatus(status, 'err', 'Please tick the box so we know it is okay to email you.');
           return;
         }
 
         btn.disabled = true;
+        hint.classList.remove('visible');
         const originalLabel = btn.textContent;
         btn.textContent = 'Sending…';
 
@@ -312,24 +347,24 @@
 
           const errors = {
             invalid_email: 'That does not look like a valid email address.',
-            consent_required: 'Please tick the consent box so we know it is okay to email you.',
+            consent_required: 'Please tick the box so we know it is okay to email you.',
             bot_check_failed: 'The bot check did not pass. Please reload the page and try again.',
           };
           showStatus(status, 'err', errors[data.error] || 'Something went wrong. Please try again in a moment.');
         } catch {
           showStatus(status, 'err', 'Could not reach the server. Please check your connection and try again.');
         } finally {
-          btn.disabled = false;
           btn.textContent = originalLabel;
+          refresh();   // re-gate rather than blindly re-enabling
           if (window.turnstile) window.turnstile.reset();
         }
       });
     }
 
-    wire('signup-form', 'submit-btn', 'status', '/api/plushie/subscribe',
+    wire('signup-form', 'submit-btn', 'status', 'signup-hint', '/api/plushie/subscribe',
       'Thank you. Check your inbox for a confirmation link to finish signing up — it may take a minute to arrive.');
 
-    wire('removal-form', 'removal-btn', 'removal-status', '/api/plushie/unsubscribe-request',
+    wire('removal-form', 'removal-btn', 'removal-status', 'removal-hint', '/api/plushie/unsubscribe-request',
       'If that address is on the list, a removal link is on its way to it.');
   </script>
 </body>

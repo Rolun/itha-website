@@ -5,7 +5,7 @@
 // Must stay in sync with the checkbox label in /plushie/index.html — it is
 // stored per row as the record of what each person actually agreed to.
 export const CONSENT_TEXT =
-  'Email me when the Velldenar plushie is available. I understand my address is stored until I ask for it to be removed, and that I can remove it at any time.';
+  'I want to get notified when the Velldenar plushie is available. By registering my interest I approve my data being handled according to the Privacy notice.';
 
 const FROM = 'The Velldenar Project <noreply@mail.velldenar.com>';
 const REPLY_TO = 'ithaqua.asmr@gmail.com';
