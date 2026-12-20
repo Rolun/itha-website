@@ -136,68 +136,142 @@ async function sendEmail(env, { to, subject, html, text, listUnsubscribeUrl }) {
 }
 
 // ── Templates ───────────────────────────────────────────────────────────────
-// Light background on purpose: dark-themed email bodies get mangled or inverted
-// by a number of clients. The gold rule is the only brand flourish that travels.
+// Email HTML is its own dialect: tables for layout, inline styles only, and
+// bgcolor attributes alongside CSS because Outlook renders through Word. Web
+// fonts do not survive most clients, so the site's Cinzel/Raleway pairing is
+// approximated with a serif/sans split from system stacks.
 
-function wrap(innerHtml) {
+const GOLD = '#c9a84c';
+const CREAM = '#e8d5a3';
+const INK = '#0d0b14';
+const CARD = '#16131d';
+const EDGE = '#302815';
+const MUTED = '#9a8d70';
+const SERIF = "Georgia,'Times New Roman',Times,serif";
+const SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif";
+
+function wrap({ preheader, body }) {
   return `<!doctype html>
-<html><body style="margin:0;padding:0;background:#f4f1ea;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ea;padding:32px 12px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #e3ddcd;border-radius:8px;padding:32px 28px;font-family:Georgia,'Times New Roman',serif;color:#2b2823;">
-        <tr><td>
-          <div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#a8894a;margin-bottom:6px;">The Velldenar Project</div>
-          <div style="height:2px;width:56px;background:#c9a84c;margin:14px 0 22px;"></div>
-          ${innerHtml}
-        </td></tr>
-      </table>
-    </td></tr>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>The Velldenar Project</title>
+</head>
+<body style="margin:0;padding:0;background-color:${INK};" bgcolor="${INK}">
+
+  <!-- preview line shown in the inbox list, hidden in the message itself -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;height:0;width:0;">
+    ${preheader}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+         style="background-color:${INK};" bgcolor="${INK}">
+    <tr>
+      <td align="center" style="padding:36px 14px;">
+
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"
+               style="width:100%;max-width:560px;background-color:${CARD};border:1px solid ${EDGE};border-radius:10px;"
+               bgcolor="${CARD}">
+          <tr>
+            <td align="center" style="padding:40px 38px 42px;">
+              <div style="font-family:${SERIF};font-size:11px;line-height:16px;letter-spacing:4px;text-transform:uppercase;color:${GOLD};">
+                The Velldenar Project
+              </div>
+
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:20px auto 26px;">
+                <tr><td height="2" width="56" style="height:2px;width:56px;background-color:${GOLD};font-size:0;line-height:0;" bgcolor="${GOLD}">&nbsp;</td></tr>
+              </table>
+
+              ${body}
+            </td>
+          </tr>
+        </table>
+
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+          <tr>
+            <td align="center" style="padding:22px 24px 0;font-family:${SANS};font-size:11px;line-height:19px;color:#6b6250;">
+              &copy; 2026 The Velldenar Project
+            </td>
+          </tr>
+        </table>
+
+      </td>
+    </tr>
   </table>
-</body></html>`;
+</body>
+</html>`;
 }
 
+function heading(text) {
+  return `<h1 style="margin:0 0 18px;font-family:${SERIF};font-size:25px;line-height:34px;font-weight:normal;color:${CREAM};letter-spacing:0.5px;">${text}</h1>`;
+}
+
+function para(text) {
+  return `<p style="margin:0 0 16px;font-family:${SANS};font-size:15px;line-height:26px;color:${MUTED};">${text}</p>`;
+}
+
+// Table-based so Outlook renders the fill; padding on the <a> keeps the whole
+// block clickable rather than just the text.
 function button(href, label) {
-  return `<p style="margin:26px 0;">
-    <a href="${href}" style="display:inline-block;background:#2b2823;color:#f4e3b0;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-size:15px;padding:13px 26px;border-radius:5px;">${label}</a>
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:30px auto 24px;">
+    <tr>
+      <td align="center" bgcolor="${GOLD}" style="background-color:${GOLD};border-radius:5px;">
+        <a href="${href}" style="display:inline-block;padding:15px 38px;font-family:${SANS};font-size:13px;font-weight:bold;letter-spacing:1.6px;text-transform:uppercase;color:#1b1608;text-decoration:none;">${label}</a>
+      </td>
+    </tr>
+  </table>`;
+}
+
+// Some clients strip the button; always give the raw URL as a way through.
+function fallbackLink(href) {
+  return `<p style="margin:0;font-family:${SANS};font-size:11px;line-height:19px;color:#6b6250;">
+    Button not working? Paste this into your browser:<br>
+    <a href="${href}" style="color:#8a7a52;text-decoration:underline;word-break:break-all;">${href}</a>
   </p>`;
 }
 
-function footer(unsubUrl) {
-  return `<hr style="border:none;border-top:1px solid #e3ddcd;margin:28px 0 16px;">
-  <p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#8a8275;margin:0;">
-    You are receiving this because someone entered this address on the Velldenar
-    plushie interest page. If that was not you, you can
-    <a href="${unsubUrl}" style="color:#8a7550;">remove this address</a> — no account needed.
-  </p>`;
+function rule() {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:30px 0 20px;">
+    <tr><td height="1" style="height:1px;background-color:${EDGE};font-size:0;line-height:0;" bgcolor="${EDGE}">&nbsp;</td></tr>
+  </table>`;
+}
+
+function finePrint(html) {
+  return `<p style="margin:0;font-family:${SANS};font-size:11px;line-height:19px;color:#6b6250;">${html}</p>`;
 }
 
 export async function sendVerifyEmail(env, { to, verifyUrl, unsubUrl }) {
-  const html = wrap(`
-    <h1 style="font-size:21px;line-height:1.35;margin:0 0 14px;color:#2b2823;font-weight:normal;">Confirm your interest in the plushie</h1>
-    <p style="font-size:15px;line-height:1.75;margin:0 0 4px;">Thank you — your interest has been noted.</p>
-    <p style="font-size:15px;line-height:1.75;margin:14px 0 0;">Please confirm this address so we know it is really yours. You will hear from us once, when the plushie is available to order. Nothing is being bought or committed to here.</p>
-    ${button(verifyUrl, 'Confirm my interest')}
-    <p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#8a8275;margin:0;">
-      Or paste this into your browser:<br>
-      <span style="word-break:break-all;">${verifyUrl}</span>
-    </p>
-    ${footer(unsubUrl)}
-  `);
+  const html = wrap({
+    preheader: 'One click confirms your place on the plushie list.',
+    body:
+      heading('Confirm your interest') +
+      para('Thank you &mdash; your interest has been noted.') +
+      para('Press the button below to confirm this address is yours. You will hear from us once, when the plushie is ready to order.') +
+      button(verifyUrl, 'Confirm my interest') +
+      fallbackLink(verifyUrl) +
+      rule() +
+      finePrint(
+        `You are receiving this because this address was entered on the Velldenar plushie interest page. ` +
+        `If that was not you, <a href="${unsubUrl}" style="color:#8a7a52;text-decoration:underline;">remove this address</a> &mdash; no account needed.`
+      ),
+  });
 
-  const text = `The Velldenar Project
+  const text = `THE VELLDENAR PROJECT
 
-Confirm your interest in the plushie
+Confirm your interest
 
 Thank you - your interest has been noted.
 
-Please confirm this address so we know it is really yours. You will hear from
-us once, when the plushie is available to order. Nothing is being bought or
-committed to here.
+Press the link below to confirm this address is yours. You will hear from us
+once, when the plushie is ready to order.
 
-Confirm:  ${verifyUrl}
+  ${verifyUrl}
 
 ---
-You are receiving this because someone entered this address on the Velldenar
+You are receiving this because this address was entered on the Velldenar
 plushie interest page. If that was not you, remove this address here:
 ${unsubUrl}
 `;
@@ -212,26 +286,27 @@ ${unsubUrl}
 }
 
 export async function sendUnsubLinkEmail(env, { to, unsubUrl }) {
-  const html = wrap(`
-    <h1 style="font-size:21px;line-height:1.35;margin:0 0 14px;color:#2b2823;font-weight:normal;">Remove your address</h1>
-    <p style="font-size:15px;line-height:1.75;margin:0;">Someone asked for this address to be removed from the Velldenar plushie interest list. Use the link below to confirm — it takes effect immediately and deletes the record.</p>
-    ${button(unsubUrl, 'Remove my address')}
-    <p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:#8a8275;margin:0;">
-      Or paste this into your browser:<br>
-      <span style="word-break:break-all;">${unsubUrl}</span><br><br>
-      If you did not ask for this, you can ignore this email and nothing will change.
-    </p>
-  `);
+  const html = wrap({
+    preheader: 'Confirm removal from the Velldenar plushie list.',
+    body:
+      heading('Remove your address') +
+      para('Someone asked for this address to be removed from the Velldenar plushie interest list.') +
+      para('Press the button below to confirm. Your record is deleted immediately and permanently.') +
+      button(unsubUrl, 'Remove my address') +
+      fallbackLink(unsubUrl) +
+      rule() +
+      finePrint('If you did not ask for this, ignore this email and nothing will change.'),
+  });
 
-  const text = `The Velldenar Project
+  const text = `THE VELLDENAR PROJECT
 
 Remove your address
 
 Someone asked for this address to be removed from the Velldenar plushie
-interest list. Use the link below to confirm - it takes effect immediately and
-deletes the record.
+interest list. Press the link below to confirm - your record is deleted
+immediately and permanently.
 
-${unsubUrl}
+  ${unsubUrl}
 
 If you did not ask for this, ignore this email and nothing will change.
 `;
@@ -243,6 +318,7 @@ If you did not ask for this, ignore this email and nothing will change.
     text,
   });
 }
+
 
 // Pages falls back to the static asset handler for methods a function does not
 // export, which would answer a stray GET with the homepage and a 200. Exporting
