@@ -1,0 +1,8 @@
+# Keep line endings stable so edits do not show up as whole-file diffs.
+* text=auto eol=lf
+*.png binary
+*.mp4 binary
+*.webm binary
+*.mov binary
+*.mp3 binary
+*.pdf binary

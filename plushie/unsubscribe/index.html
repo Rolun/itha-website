@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Remove Your Address — The Velldenar Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Raleway', sans-serif;
+      background-image: url('../../assets/New_Background.png');
+      background-size: cover;
+      background-position: center top;
+      background-attachment: fixed;
+      color: #d4c9b0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 7, 14, 0.80);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      text-align: center;
+    }
+    .eyebrow {
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #c9a84c;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.6rem, 4.6vw, 2.1rem);
+      font-weight: 700;
+      color: #e8d5a3;
+      letter-spacing: 0.05em;
+      line-height: 1.3;
+    }
+    .gold-line { width: 60px; height: 2px; background: #c9a84c; margin: 22px auto; }
+    p.body-text {
+      font-size: 0.93rem;
+      color: #9e9070;
+      line-height: 1.9;
+      font-weight: 300;
+      margin-bottom: 28px;
+    }
+    button.action {
+      padding: 13px 30px;
+      background: rgba(201,168,76,0.14);
+      border: 1px solid rgba(201,168,76,0.5);
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e8d5a3;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+    button.action:hover:not(:disabled) { background: rgba(201,168,76,0.24); border-color: #c9a84c; }
+    button.action:disabled { opacity: 0.45; cursor: default; }
+    .status {
+      display: none;
+      margin-top: 8px;
+      font-size: 0.92rem;
+      line-height: 1.85;
+      font-weight: 300;
+    }
+    .status.visible { display: block; }
+    .status.ok  { color: #c9a84c; }
+    .status.err { color: #d08b7f; }
+    a.back {
+      display: inline-block;
+      margin-top: 32px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.76rem;
+      letter-spacing: 0.16em;
+      color: #6a5c44;
+      text-decoration: none;
+      border-bottom: 1px solid #2a2318;
+      padding-bottom: 2px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    a.back:hover { color: #c9a84c; border-color: #c9a84c; }
+  </style>
+</head>
+<body>
+  <div class="content">
+    <div class="eyebrow">The Velldenar Project</div>
+    <h1 id="heading">Remove your address</h1>
+    <div class="gold-line"></div>
+    <p class="body-text" id="blurb">
+      Press the button below to remove your address from the plushie interest
+      list. Your record is deleted immediately and permanently, and you will
+      receive no further emails about the plushie.
+    </p>
+    <button class="action" id="unsub-btn">Remove my address</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <br><a class="back" href="/plushie/">Back to the plushie page</a>
+  </div>
+
+  <script>
+    // Same reason as the confirm page: a GET that deleted on load would let a
+    // mail client's link scanner silently unsubscribe people.
+    const token = new URLSearchParams(location.search).get('token');
+    const btn = document.getElementById('unsub-btn');
+    const status = document.getElementById('status');
+
+    function fail(msg) {
+      status.className = 'status visible err';
+      status.textContent = msg;
+    }
+
+    if (!token) {
+      btn.style.display = 'none';
+      document.getElementById('blurb').style.display = 'none';
+      fail('This link is missing its removal code. Open the link from your email, or use the removal form on the plushie page.');
+    }
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Removing…';
+      status.className = 'status';
+
+      try {
+        const res = await fetch('/api/plushie/unsubscribe?token=' + encodeURIComponent(token), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.ok) {
+          document.getElementById('heading').textContent = 'Your address is removed';
+          document.getElementById('blurb').textContent =
+            'Your record has been deleted from the plushie interest list. We hold nothing further about this address. You are welcome back any time.';
+          btn.style.display = 'none';
+          status.className = 'status visible ok';
+          status.textContent = 'Thank you, and sorry to see you go.';
+          return;
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Remove my address';
+        fail('Something went wrong. Please try again, or email ithaqua.asmr@gmail.com and we will remove you by hand.');
+      } catch {
+        btn.disabled = false;
+        btn.textContent = 'Remove my address';
+        fail('Could not reach the server. Please check your connection and try again.');
+      }
+    });
+  </script>
+</body>
+</html>

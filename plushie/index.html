@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plushie Interest — The Velldenar Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Raleway', sans-serif;
+      background-image: url('../assets/New_Background.png');
+      background-size: cover;
+      background-position: center top;
+      background-attachment: fixed;
+      color: #d4c9b0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 7, 14, 0.80);
+      z-index: 0;
+      pointer-events: none;
+    }
+    .content {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      text-align: center;
+    }
+    .eyebrow {
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #c9a84c;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      font-weight: 700;
+      color: #e8d5a3;
+      letter-spacing: 0.05em;
+      line-height: 1.25;
+    }
+    .gold-line { width: 60px; height: 2px; background: #c9a84c; margin: 22px auto; }
+    .intro {
+      font-size: 0.95rem;
+      color: #9e9070;
+      line-height: 1.9;
+      font-weight: 300;
+      margin-bottom: 34px;
+    }
+
+    /* ── Form ── */
+    .card {
+      background: rgba(8, 7, 14, 0.6);
+      border: 1px solid rgba(58, 50, 34, 0.55);
+      border-radius: 10px;
+      padding: 32px 28px;
+      text-align: left;
+    }
+    label.field-label {
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #c9a84c;
+      margin-bottom: 9px;
+    }
+    input[type="email"] {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid #3a3222;
+      border-radius: 6px;
+      color: #e8d5a3;
+      font-family: 'Raleway', sans-serif;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+    }
+    input[type="email"]:focus { outline: none; border-color: #c9a84c; }
+    input[type="email"]::placeholder { color: #5a5242; }
+
+    .consent {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin: 20px 0 4px;
+    }
+    .consent input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      accent-color: #c9a84c;
+      cursor: pointer;
+    }
+    .consent label {
+      font-size: 0.85rem;
+      line-height: 1.75;
+      color: #9e9070;
+      font-weight: 300;
+      cursor: pointer;
+    }
+    .consent a { color: #c9a84c; text-decoration: none; border-bottom: 1px solid rgba(201,168,76,0.4); }
+    .consent a:hover { border-color: #c9a84c; }
+
+    .cf-turnstile { margin: 20px 0 4px; }
+
+    button.submit {
+      width: 100%;
+      margin-top: 20px;
+      padding: 13px 22px;
+      background: rgba(201,168,76,0.14);
+      border: 1px solid rgba(201,168,76,0.5);
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e8d5a3;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+    button.submit:hover:not(:disabled) { background: rgba(201,168,76,0.24); border-color: #c9a84c; }
+    button.submit:disabled { opacity: 0.45; cursor: default; }
+
+    /* ── Status messages ── */
+    .status {
+      display: none;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      line-height: 1.75;
+      font-weight: 300;
+    }
+    .status.visible { display: block; }
+    .status.ok   { background: rgba(201,168,76,0.10); border: 1px solid #3a3222; color: #c9a84c; }
+    .status.err  { background: rgba(192,57,43,0.10);  border: 1px solid #5a2a24; color: #d08b7f; }
+
+    /* ── Removal section ── */
+    .removal { margin-top: 34px; text-align: center; }
+    .removal > summary {
+      font-size: 0.8rem;
+      color: #6a5c44;
+      cursor: pointer;
+      list-style: none;
+      letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+    .removal > summary::-webkit-details-marker { display: none; }
+    .removal > summary:hover { color: #c9a84c; }
+    .removal-body {
+      margin-top: 18px;
+      padding: 22px 20px;
+      background: rgba(8, 7, 14, 0.5);
+      border: 1px solid #241f16;
+      border-radius: 8px;
+      text-align: left;
+    }
+    .removal-body p {
+      font-size: 0.84rem;
+      color: #7a7060;
+      line-height: 1.8;
+      font-weight: 300;
+      margin-bottom: 16px;
+    }
+
+    .page-footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 36px;
+      text-align: center;
+      font-size: 0.73rem;
+      color: #4a4438;
+      letter-spacing: 0.05em;
+      line-height: 2;
+    }
+    .page-footer a { color: #6a5c44; text-decoration: none; border-bottom: 1px solid #2a2318; }
+    .page-footer a:hover { color: #c9a84c; border-color: #c9a84c; }
+  </style>
+</head>
+<body>
+  <div class="content">
+    <div class="eyebrow">The Velldenar Project</div>
+    <h1>A Plushie Is Coming</h1>
+    <div class="gold-line"></div>
+    <p class="intro">
+      A plushie from the world of Velldenar is in the making. Leave your email
+      and you will hear from us once &mdash; when it is ready to order. This is
+      an expression of interest only: nothing is being bought, reserved, or
+      committed to.
+    </p>
+
+    <div class="card">
+      <form id="signup-form" novalidate>
+        <label class="field-label" for="email">Your email</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com"
+               autocomplete="email" required>
+
+        <div class="consent">
+          <input type="checkbox" id="consent" name="consent" required>
+          <!-- Wording must stay in sync with CONSENT_TEXT in functions/api/plushie/_lib.js -->
+          <label for="consent">
+            Email me when the Velldenar plushie is available. I understand my
+            address is stored until I ask for it to be removed, and that I can
+            remove it at any time.
+            <a href="/privacy/" target="_blank" rel="noopener">Privacy notice</a>
+          </label>
+        </div>
+
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark"></div>
+
+        <button type="submit" class="submit" id="submit-btn">Register interest</button>
+      </form>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+
+    <details class="removal">
+      <summary>Already signed up and want to be removed?</summary>
+      <div class="removal-body">
+        <p>
+          Enter the address you signed up with and we will email you a removal
+          link. We send a link rather than deleting straight away, so that nobody
+          can remove an address that is not theirs.
+        </p>
+        <form id="removal-form" novalidate>
+          <label class="field-label" for="removal-email">Your email</label>
+          <input type="email" id="removal-email" name="email" placeholder="you@example.com"
+                 autocomplete="email" required>
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark"></div>
+          <button type="submit" class="submit" id="removal-btn">Email me a removal link</button>
+        </form>
+        <div class="status" id="removal-status" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+  </div>
+
+  <footer class="page-footer">
+    <a href="/">&larr; Back to Home</a> &nbsp;&middot;&nbsp; <a href="/privacy/">Privacy notice</a><br>
+    &copy; 2026 The Velldenar Project. All rights reserved.
+  </footer>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script>
+    function showStatus(el, kind, msg) {
+      el.className = 'status visible ' + kind;
+      el.textContent = msg;
+    }
+
+    // Turnstile renders one hidden input per widget; read the one inside this form.
+    function tokenFor(form) {
+      const input = form.querySelector('[name="cf-turnstile-response"]');
+      return input ? input.value : '';
+    }
+
+    function wire(formId, btnId, statusId, endpoint, successMsg) {
+      const form = document.getElementById(formId);
+      const btn = document.getElementById(btnId);
+      const status = document.getElementById(statusId);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        status.className = 'status';
+
+        const email = form.querySelector('input[type="email"]').value.trim();
+        if (!email || !email.includes('@')) {
+          showStatus(status, 'err', 'Please enter a valid email address.');
+          return;
+        }
+
+        const consentBox = form.querySelector('input[type="checkbox"]');
+        if (consentBox && !consentBox.checked) {
+          showStatus(status, 'err', 'Please tick the consent box so we know it is okay to email you.');
+          return;
+        }
+
+        btn.disabled = true;
+        const originalLabel = btn.textContent;
+        btn.textContent = 'Sending…';
+
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email,
+              consent: consentBox ? consentBox.checked : undefined,
+              turnstileToken: tokenFor(form),
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data.ok) {
+            form.style.display = 'none';
+            showStatus(status, 'ok', successMsg);
+            return;
+          }
+
+          const errors = {
+            invalid_email: 'That does not look like a valid email address.',
+            consent_required: 'Please tick the consent box so we know it is okay to email you.',
+            bot_check_failed: 'The bot check did not pass. Please reload the page and try again.',
+          };
+          showStatus(status, 'err', errors[data.error] || 'Something went wrong. Please try again in a moment.');
+        } catch {
+          showStatus(status, 'err', 'Could not reach the server. Please check your connection and try again.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+          if (window.turnstile) window.turnstile.reset();
+        }
+      });
+    }
+
+    wire('signup-form', 'submit-btn', 'status', '/api/plushie/subscribe',
+      'Thank you. Check your inbox for a confirmation link to finish signing up — it may take a minute to arrive.');
+
+    wire('removal-form', 'removal-btn', 'removal-status', '/api/plushie/unsubscribe-request',
+      'If that address is on the list, a removal link is on its way to it.');
+  </script>
+</body>
+</html>

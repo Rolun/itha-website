@@ -1,0 +1,7 @@
+# Copy to .dev.vars (gitignored) for `npx wrangler pages dev .`
+#
+# Leave BOTH blank to trial the whole flow with no external accounts:
+#   - no RESEND_API_KEY      -> emails are printed to the terminal instead of sent
+#   - no TURNSTILE_SECRET_KEY -> bot check is skipped
+RESEND_API_KEY=
+TURNSTILE_SECRET_KEY=

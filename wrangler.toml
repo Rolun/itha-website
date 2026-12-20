@@ -1,0 +1,16 @@
+# Local dev + binding declaration for the Cloudflare Pages project.
+# There is still no build step: `pages_build_output_dir = "."` means Cloudflare
+# serves this repo verbatim, exactly as it did before this file existed.
+#
+# NOTE: once this file exists it is the source of truth for BINDINGS on Pages.
+# Secrets (RESEND_API_KEY, TURNSTILE_SECRET_KEY, DISCORD_WEBHOOK_URL) still live
+# in the dashboard and must NOT be put here.
+
+name = "itha-website"
+pages_build_output_dir = "."
+compatibility_date = "2026-05-01"
+
+[[d1_databases]]
+binding = "DB"                      # -> context.env.DB inside functions/
+database_name = "velldenar-plushie"
+database_id = "54d0e891-738b-4564-8ddc-676575e6e4c1"
