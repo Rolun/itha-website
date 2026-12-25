@@ -226,7 +226,8 @@
     .consent a:hover { border-color: #c9a84c; }
 
     /* interaction-only: usually renders nothing, so claim no space until it does */
-    .cf-turnstile:not(:empty) { margin: 20px 0 4px; }
+    .cf-turnstile:not(:empty),
+    .turnstile-slot:not(:empty) { margin: 20px 0 4px; }
 
     /* Cloudflare asks for visible attribution wherever the widget is hidden */
     .turnstile-note {
@@ -384,7 +385,10 @@
           <label class="field-label" for="removal-email">Your email</label>
           <input type="email" id="removal-email" name="email" placeholder="you@example.com"
                  autocomplete="email" required>
-          <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark" data-appearance="interaction-only"></div>
+          <!-- Rendered on demand once this panel is visible. A widget that
+               initialises inside display:none cannot finish its silent check
+               and falls back to showing the interactive checkbox. -->
+          <div class="turnstile-slot" id="removal-turnstile"></div>
           <button type="submit" class="submit" id="removal-btn" disabled>Email me a removal link</button>
           <p class="hint" id="removal-hint">Enter the email address you signed up with.</p>
         </form>
@@ -502,7 +506,7 @@
           refresh();   // re-gate rather than blindly re-enabling
           // Reset this form's widget specifically — a bare reset() with two
           // widgets on the page clears the wrong one.
-          const widget = form.querySelector('.cf-turnstile');
+          const widget = form.querySelector('.cf-turnstile, .turnstile-slot');
           if (window.turnstile && widget) {
             try { window.turnstile.reset(widget); } catch { /* not yet rendered */ }
           }
@@ -524,8 +528,32 @@
     const toRemoval    = document.getElementById('to-removal');
     const toSignup     = document.getElementById('to-signup');
 
+    const TURNSTILE_SITEKEY = '0x4AAAAAAG5eHQztb1CW2k50';
+    let removalWidgetMounted = false;
+
+    // Turnstile may not have finished loading when the panel is first opened,
+    // so retry briefly rather than silently ending up with no widget.
+    function mountRemovalWidget(attempt = 0) {
+      if (removalWidgetMounted) return;
+      if (!window.turnstile || !window.turnstile.render) {
+        if (attempt < 20) setTimeout(() => mountRemovalWidget(attempt + 1), 150);
+        return;
+      }
+      removalWidgetMounted = true;
+      try {
+        window.turnstile.render('#removal-turnstile', {
+          sitekey: TURNSTILE_SITEKEY,
+          theme: 'dark',
+          appearance: 'interaction-only',
+        });
+      } catch {
+        removalWidgetMounted = false;   // let a later open try again
+      }
+    }
+
     function showPanel(which) {
       const removal = which === 'removal';
+      if (removal) mountRemovalWidget();
       panelSignup.hidden  = removal;
       panelRemoval.hidden = !removal;
       toRemoval.hidden    = removal;
