@@ -116,13 +116,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: clamp(100px, 16vh, 160px) 24px 60px;
+      padding: clamp(74px, 9.5vh, 112px) 24px 46px;
     }
     .hero-box {
       background: rgba(8, 7, 14, 0.6);
       border: 1px solid rgba(58, 50, 34, 0.55);
       border-radius: 10px;
-      padding: 42px 52px;
+      padding: 56px 52px 60px;
       max-width: 680px;
       width: 100%;
       text-align: center;
@@ -182,6 +182,220 @@
     .btn-tiktok  { background: #111; color: #fff; border: 1px solid #333; }
     .btn-donate  { background: transparent; color: #c9a84c; border: 1px solid rgba(201,168,76,0.5); }
     .btn-discord { background: #5865F2; color: #fff; border: none; }
+
+    /* ── Plushie advert banner ── */
+    .stalker-ad {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: clamp(16px, 3vw, 32px);
+      width: 100%;
+      max-width: 680px;          /* lines up with .hero-box */
+      margin-top: 26px;
+      padding: 22px 30px;
+      text-decoration: none;
+      border: 1px solid rgba(201, 168, 76, 0.38);
+      border-radius: 12px;
+      background: linear-gradient(135deg,
+        rgba(19, 16, 32, 0.93) 0%,
+        rgba(13, 11, 21, 0.94) 60%,
+        rgba(17, 14, 28, 0.93) 100%);
+      box-shadow: 0 6px 28px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .stalker-ad:hover {
+      transform: translateY(-4px);
+      border-color: #c9a84c;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 26px rgba(201, 168, 76, 0.22);
+    }
+    .stalker-ad:focus-visible { outline: 2px solid #c9a84c; outline-offset: 3px; }
+
+    /* Light sweep on hover. MUST stay position:absolute — .stalker-ad is a flex
+       container, so an in-flow pseudo-element would become a third flex item. */
+    .stalker-ad::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: -60%;
+      width: 45%;
+      background: linear-gradient(100deg, transparent, rgba(201, 168, 76, 0.13), transparent);
+      transform: skewX(-18deg);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .stalker-ad:hover::after { opacity: 1; animation: ad-sheen 0.9s ease forwards; }
+    @keyframes ad-sheen { from { left: -60%; } to { left: 115%; } }
+
+    .ad-art {
+      position: relative;        /* anchors the glow */
+      flex: 0 0 auto;
+      align-self: stretch;       /* match the taller text column — no dead band */
+      width: clamp(112px, 20.5vw, 183px);   /* = the hovered size; rest state scales down into it */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ad-art-figure {
+      position: relative;        /* anchors the seal */
+      display: flex;
+      width: 100%;
+      justify-content: center;
+    }
+    /* Pool of light behind the plush — the cloak is near-black, so without this
+       its silhouette disappears into the card. Absolute, so it stays out of the
+       flex flow. */
+    .ad-art::before {
+      content: '';
+      position: absolute;
+      inset: -4% -13%;
+      background: radial-gradient(ellipse at 50% 50%,
+        rgba(158, 188, 255, 0.19) 0%,
+        rgba(201, 168, 76, 0.11) 38%,
+        rgba(201, 168, 76, 0.04) 58%,
+        transparent 74%);
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: ad-glow-pulse 5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    }
+    /* slow breathe on the light pool */
+    @keyframes ad-glow-pulse {
+      0%, 100% { opacity: 0.74; transform: scale(0.98); }
+      50%      { opacity: 1;    transform: scale(1.03); }
+    }
+    .ad-plush {
+      position: relative;        /* sit above the glow */
+      display: block;
+      width: 100%;
+      will-change: transform;    /* own layer -> sub-pixel, compositor-driven */
+      animation: ad-plush-float 5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    }
+    .ad-art img {
+      display: block;
+      width: 100%;
+      height: auto;
+      /* Rests at 0.93 and hovers to 1.00 — it never renders larger than the
+         rasterised layer, which is what was making the zoom look soft. */
+      transform: scale(0.93);
+      transform-origin: 50% 55%;
+      backface-visibility: hidden;
+      /* pale rim separates the dark cloak and ears from the dark card */
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.8))
+              drop-shadow(0 0 5px rgba(190, 212, 255, 0.5))
+              drop-shadow(0 0 1px rgba(228, 238, 255, 0.85));
+      transition: transform 0.38s cubic-bezier(0.22, 0.61, 0.36, 1),
+                  filter 0.38s ease;
+    }
+    @keyframes ad-plush-float {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-6.5px); }
+    }
+    .stalker-ad:hover .ad-art img {
+      transform: scale(1) rotate(-2deg);
+      filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.85))
+              drop-shadow(0 0 10px rgba(150, 190, 255, 0.6))
+              drop-shadow(0 0 1.5px rgba(235, 244, 255, 0.95));
+    }
+
+    /* Circular seal stamped on the art, wax-seal style: crimson dome, gold
+       outer rule and a gold hairline inboard of it. */
+    .plush-seal {
+      position: absolute;
+      top: 1%;
+      left: -2%;
+      z-index: 3;
+      width: clamp(48px, 7vw, 64px);
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid #c79a46;
+      background: radial-gradient(circle at 50% 32%, #a82a35 0%, #7d1721 58%, #580d17 100%);
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3),
+                  inset 0 0 0 3px rgba(201, 168, 76, 0.5),
+                  0 4px 14px rgba(0, 0, 0, 0.7),
+                  0 0 16px rgba(152, 32, 42, 0.45);
+      font-family: 'Cinzel', serif;
+      color: #f6e7c2;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.1;
+      pointer-events: none;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .seal-top  { font-size: 0.42rem; font-weight: 700; letter-spacing: 0.11em; }
+    .seal-main { font-size: 0.52rem; font-weight: 700; letter-spacing: 0.04em; }
+    .stalker-ad:hover .plush-seal {
+      transform: scale(1.06) rotate(-5deg);
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3),
+                  inset 0 0 0 3px rgba(201, 168, 76, 0.65),
+                  0 5px 18px rgba(0, 0, 0, 0.75),
+                  0 0 24px rgba(176, 40, 50, 0.6);
+    }
+
+    .ad-body { flex: 1 1 auto; min-width: 0; text-align: left; }
+    .ad-eyebrow {
+      font-family: 'Cinzel', serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #c9a84c;
+      margin-bottom: 7px;
+    }
+    .ad-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.15rem, 2.6vw, 1.6rem);
+      font-weight: 700;
+      color: #e8d5a3;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 20px rgba(201, 168, 76, 0.3);
+    }
+    .ad-text {
+      font-size: 0.86rem;
+      color: #9e9070;
+      line-height: 1.7;
+      font-weight: 300;
+    }
+    .ad-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 15px;
+      padding: 9px 20px;
+      border: 1px solid #e0c270;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #d9b95d 0%, #c29f44 100%);
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #1b1608;
+      box-shadow: 0 4px 14px rgba(201, 168, 76, 0.22);
+      transition: background 0.25s, box-shadow 0.25s, border-color 0.25s;
+    }
+    .stalker-ad:hover .ad-cta {
+      background: linear-gradient(180deg, #ecd47e 0%, #d4b257 100%);
+      border-color: #f0dc9a;
+      box-shadow: 0 6px 22px rgba(201, 168, 76, 0.48);
+    }
+    .ad-cta-arrow { transition: transform 0.25s ease; }
+    .stalker-ad:hover .ad-cta-arrow { transform: translateX(4px); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stalker-ad, .stalker-ad .ad-plush, .stalker-ad .ad-art img,
+      .stalker-ad .ad-art::before, .plush-seal, .ad-cta, .ad-cta-arrow {
+        transition: none !important;
+        animation: none !important;
+      }
+      .stalker-ad:hover { transform: none; }
+      .stalker-ad:hover .ad-art img { transform: scale(0.93); }
+      .stalker-ad:hover .plush-seal { transform: none; }
+      .stalker-ad:hover::after { animation: none; opacity: 0; }
+    }
 
     /* ── Character section ── */
     .character-section {
@@ -392,7 +606,23 @@
     @media (max-width: 700px) {
       body { background-attachment: scroll; }
       h1 { font-size: 2.1rem; }
-      .hero-box { padding: 28px 20px; }
+      .hero-box { padding: 34px 20px 38px; }
+      .stalker-ad {
+        flex-direction: column;
+        text-align: center;
+        gap: 14px;
+        padding: 24px 20px 26px;
+        margin-top: 22px;
+      }
+      .ad-body { text-align: center; }
+      .ad-art {
+        width: clamp(134px, 43vw, 181px);
+        /* stacked layout: stretch would override align-items:center and pin it left */
+        align-self: center;
+      }
+      .ad-text { font-size: 0.84rem; }
+      /* No hover on touch — keep the lift from sticking after a tap */
+      .stalker-ad:hover { transform: none; }
       .char-slot { width: 260px; bottom: 14.375%; }
       .char-slot.pos-left  { transform: translateX(calc(-50% - 180px)) scale(0.58); }
       .char-slot.pos-right { transform: translateX(calc(-50% + 180px)) scale(0.58); }
@@ -446,6 +676,27 @@
         </a>
       </div>
     </div>
+
+    <!-- Plushie advert — whole card is one link, so the hit area is the card -->
+    <a class="stalker-ad" href="/plushie/" aria-label="Get Your Own Mini Night Stalker: register interest in the Night Stalker plushie">
+      <div class="ad-art">
+        <span class="ad-art-figure">
+          <span class="ad-plush">
+            <img src="assets/stalker_plushie.png" alt="Handmade crocheted Night Stalker plushie" width="600" height="576" loading="lazy" decoding="async">
+          </span>
+          <span class="plush-seal">
+            <span class="seal-top">Limited</span>
+            <span class="seal-main">Edition</span>
+          </span>
+        </span>
+      </div>
+      <div class="ad-body">
+        <div class="ad-eyebrow">Coming Soon</div>
+        <div class="ad-title">Get Your Own Mini Night Stalker</div>
+        <p class="ad-text">A Velldenar collector&rsquo;s item of Itha Thornwell, the Night Stalker herself. Each one is crafted entirely by hand, and only a limited number will ever exist.</p>
+        <span class="ad-cta">Register interest <span class="ad-cta-arrow" aria-hidden="true">&rarr;</span></span>
+      </div>
+    </a>
   </div>
 
   <!-- Character Carousel -->

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Plushie Interest — The Velldenar Project</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Raleway:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -59,6 +59,115 @@
       line-height: 1.9;
       font-weight: 300;
       margin-bottom: 34px;
+    }
+
+    /* ── Plush showcase ── */
+    .plush-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      margin: 4px 0 26px;
+    }
+    /* Pool of light behind the plush. The cloak is near-black, so on a dark
+       page the silhouette vanishes without it. Absolute — .plush-stage is a
+       flex container and an in-flow pseudo would become a flex item. */
+    .plush-stage::before {
+      content: '';
+      position: absolute;
+      left: 50%; top: 48%;
+      width: min(420px, 86vw);
+      height: min(380px, 78vw);
+      transform: translate(-50%, -50%);
+      background: radial-gradient(ellipse at 50% 46%,
+        rgba(158, 188, 255, 0.20) 0%,
+        rgba(201, 168, 76, 0.12) 38%,
+        rgba(201, 168, 76, 0.05) 58%,
+        transparent 73%);
+      pointer-events: none;
+    }
+    /* soft ground shadow so it reads as standing, not floating in a void */
+    .plush-stage::after {
+      content: '';
+      position: absolute;
+      left: 50%; bottom: 4px;
+      width: min(230px, 52vw);
+      height: 22px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.6) 0%, transparent 72%);
+      pointer-events: none;
+    }
+    .plush-figure {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+    }
+    /* Carries the motion so the filtered <img> below is rasterised once and
+       simply moved, instead of having three drop-shadows recomputed per frame. */
+    .plush-bob {
+      display: block;
+      will-change: transform;
+      backface-visibility: hidden;
+      animation: plush-float 6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    }
+    .plush-stage img {
+      position: relative;
+      display: block;
+      width: clamp(168px, 46vw, 248px);
+      height: auto;
+      /* Two blur passes, not three: the dark drop is handled by the
+         .plush-stage::after ground shadow instead. */
+      filter: drop-shadow(0 0 6px rgba(190, 212, 255, 0.5))
+              drop-shadow(0 0 1.5px rgba(232, 242, 255, 0.9));
+    }
+    @keyframes plush-float {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50%      { transform: translate3d(0, -8.5px, 0); }
+    }
+
+    /* the two intro rows read as one block, not two paragraphs */
+    .intro-hook {
+      margin-top: -16px;
+      font-weight: 600;          /* a real face, not a synthesised bold */
+      font-size: 1.04rem;
+      color: #e8d5a3;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .plush-bob { animation: none; }
+    }
+
+    /* Circular seal stamped on the art, wax-seal style */
+    .plush-seal {
+      position: absolute;
+      top: 2%;
+      left: -4%;
+      z-index: 3;
+      width: clamp(62px, 17vw, 84px);
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid #c79a46;
+      background: radial-gradient(circle at 50% 32%, #a82a35 0%, #7d1721 58%, #580d17 100%);
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3),
+                  inset 0 0 0 4px rgba(201, 168, 76, 0.5),
+                  0 5px 18px rgba(0, 0, 0, 0.7),
+                  0 0 22px rgba(152, 32, 42, 0.5);
+      font-family: 'Cinzel', serif;
+      color: #f6e7c2;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.1;
+      pointer-events: none;
+    }
+    .seal-top  { font-size: 0.5rem;  font-weight: 700; letter-spacing: 0.12em; }
+    .seal-main { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.04em; }
+    @media (max-width: 420px) {
+      .seal-top  { font-size: 0.42rem; }
+      .seal-main { font-size: 0.54rem; }
     }
 
     /* ── Form ── */
@@ -116,7 +225,19 @@
     .consent a { color: #c9a84c; text-decoration: none; border-bottom: 1px solid rgba(201,168,76,0.4); }
     .consent a:hover { border-color: #c9a84c; }
 
-    .cf-turnstile { margin: 20px 0 4px; }
+    /* interaction-only: usually renders nothing, so claim no space until it does */
+    .cf-turnstile:not(:empty) { margin: 20px 0 4px; }
+
+    /* Cloudflare asks for visible attribution wherever the widget is hidden */
+    .turnstile-note {
+      margin-top: 14px;
+      font-size: 0.68rem;
+      line-height: 1.6;
+      color: #4a4438;
+      text-align: center;
+    }
+    .turnstile-note a { color: #5c5341; text-decoration: none; border-bottom: 1px solid #2a2318; }
+    .turnstile-note a:hover { color: #c9a84c; border-color: #c9a84c; }
 
     input[type="email"].invalid { border-color: #7a3a30; }
     .hint {
@@ -202,11 +323,30 @@
 <body>
   <div class="content">
     <div class="eyebrow">The Velldenar Project</div>
-    <h1>A Plushie Is Coming</h1>
+    <h1>Get Your Own Mini Night Stalker</h1>
     <div class="gold-line"></div>
+
+    <div class="plush-stage">
+      <span class="plush-figure">
+        <span class="plush-bob">
+          <img src="../assets/stalker_plushie.png"
+               alt="Handmade crocheted Night Stalker plushie with a dark hooded cloak and blue tunic"
+               width="600" height="576" decoding="async">
+        </span>
+        <span class="plush-seal">
+          <span class="seal-top">Limited</span>
+          <span class="seal-main">Edition</span>
+        </span>
+      </span>
+    </div>
+
     <p class="intro">
-      A plushie from the world of Velldenar is in the making. Leave your email
-      and you will hear from us once &mdash; when it is ready to order.
+      A Velldenar collector&rsquo;s item of Itha Thornwell, the Night Stalker
+      herself. Each one is crafted entirely by hand, and only a limited number
+      will ever exist.
+    </p>
+    <p class="intro intro-hook">
+      Get your very own mini Night Stalker before they run out!
     </p>
 
     <div class="card">
@@ -226,7 +366,7 @@
           </label>
         </div>
 
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark"></div>
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark" data-appearance="interaction-only"></div>
 
         <button type="submit" class="submit" id="submit-btn" disabled>Register interest</button>
         <p class="hint" id="signup-hint">Enter your email and tick the box to continue.</p>
@@ -244,13 +384,19 @@
           <label class="field-label" for="removal-email">Your email</label>
           <input type="email" id="removal-email" name="email" placeholder="you@example.com"
                  autocomplete="email" required>
-          <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark"></div>
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAG5eHQztb1CW2k50" data-theme="dark" data-appearance="interaction-only"></div>
           <button type="submit" class="submit" id="removal-btn" disabled>Email me a removal link</button>
           <p class="hint" id="removal-hint">Enter the email address you signed up with.</p>
         </form>
         <div class="status" id="removal-status" role="status" aria-live="polite"></div>
       </div>
     </div>
+
+    <p class="turnstile-note">
+      Protected by Cloudflare Turnstile
+      (<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">privacy</a> &middot;
+      <a href="https://www.cloudflare.com/website-terms/" target="_blank" rel="noopener">terms</a>).
+    </p>
 
     <p class="switcher">
       <button type="button" class="link-btn" id="to-removal">Already signed up and want to be removed?</button>
