@@ -216,10 +216,12 @@ function para(text) {
 // Table-based so Outlook renders the fill; padding on the <a> keeps the whole
 // block clickable rather than just the text.
 function button(href, label) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:30px auto 24px;">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:32px auto 26px;">
     <tr>
-      <td align="center" bgcolor="${GOLD}" style="background-color:${GOLD};border-radius:5px;">
-        <a href="${href}" style="display:inline-block;padding:15px 38px;font-family:${SANS};font-size:13px;font-weight:bold;letter-spacing:1.6px;text-transform:uppercase;color:#1b1608;text-decoration:none;">${label}</a>
+      <td align="center" bgcolor="#d2ae51"
+          style="background-color:#d2ae51;background-image:linear-gradient(180deg,#e3c468 0%,#c49c3f 100%);border:1px solid #efd996;border-radius:7px;">
+        <a href="${href}"
+           style="display:block;padding:17px 44px;font-family:${SANS};font-size:15px;font-weight:bold;letter-spacing:0.6px;color:#1b1608;text-decoration:none;white-space:nowrap;">${label}</a>
       </td>
     </tr>
   </table>`;
@@ -248,14 +250,14 @@ export async function sendVerifyEmail(env, { to, verifyUrl, unsubUrl }) {
     preheader: 'One click confirms your place on the plushie list.',
     body:
       heading('Confirm your interest') +
-      para('Thank you &mdash; your interest has been noted.') +
+      para('Thank you. Your interest has been noted.') +
       para('Press the button below to confirm this address is yours. You will hear from us once, when the plushie is ready to order.') +
-      button(verifyUrl, 'Confirm my interest') +
+      button(verifyUrl, 'Yes, confirm my interest') +
       fallbackLink(verifyUrl) +
       rule() +
       finePrint(
         `You are receiving this because this address was entered on the Velldenar plushie interest page. ` +
-        `If that was not you, <a href="${unsubUrl}" style="color:#8a7a52;text-decoration:underline;">remove this address</a> &mdash; no account needed.`
+        `If that was not you, you can <a href="${unsubUrl}" style="color:#8a7a52;text-decoration:underline;">remove this address</a>.`
       ),
   });
 
@@ -263,7 +265,7 @@ export async function sendVerifyEmail(env, { to, verifyUrl, unsubUrl }) {
 
 Confirm your interest
 
-Thank you - your interest has been noted.
+Thank you. Your interest has been noted.
 
 Press the link below to confirm this address is yours. You will hear from us
 once, when the plushie is ready to order.
@@ -278,7 +280,7 @@ ${unsubUrl}
 
   return sendEmail(env, {
     to,
-    subject: 'Confirm your interest — Velldenar plushie',
+    subject: 'Confirm your interest in the Velldenar plushie',
     html,
     text,
     listUnsubscribeUrl: unsubUrl,
@@ -292,7 +294,7 @@ export async function sendUnsubLinkEmail(env, { to, unsubUrl }) {
       heading('Remove your address') +
       para('Someone asked for this address to be removed from the Velldenar plushie interest list.') +
       para('Press the button below to confirm. Your record is deleted immediately and permanently.') +
-      button(unsubUrl, 'Remove my address') +
+      button(unsubUrl, 'Yes, remove my address') +
       fallbackLink(unsubUrl) +
       rule() +
       finePrint('If you did not ask for this, ignore this email and nothing will change.'),
@@ -303,7 +305,7 @@ export async function sendUnsubLinkEmail(env, { to, unsubUrl }) {
 Remove your address
 
 Someone asked for this address to be removed from the Velldenar plushie
-interest list. Press the link below to confirm - your record is deleted
+interest list. Press the link below to confirm. Your record is deleted
 immediately and permanently.
 
   ${unsubUrl}
@@ -313,7 +315,7 @@ If you did not ask for this, ignore this email and nothing will change.
 
   return sendEmail(env, {
     to,
-    subject: 'Remove your address — Velldenar plushie list',
+    subject: 'Remove your address from the Velldenar plushie list',
     html,
     text,
   });
